@@ -91,9 +91,19 @@ export function TokensTab() {
 
   const handleCopyToken = async () => {
     if (!newToken) return;
-    await navigator.clipboard.writeText(newToken);
-    setTokenCopied(true);
-    setTimeout(() => setTokenCopied(false), 2000);
+
+    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+      toast.error("Clipboard unavailable. Copy the token manually.");
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(newToken);
+      setTokenCopied(true);
+      setTimeout(() => setTokenCopied(false), 2000);
+    } catch {
+      toast.error("Failed to copy token. Copy it manually.");
+    }
   };
 
   return (
