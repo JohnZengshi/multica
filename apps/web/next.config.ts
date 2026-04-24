@@ -8,13 +8,16 @@ config({ path: resolve(__dirname, "../../.env") });
 const remoteApiUrl = process.env.REMOTE_API_URL || "http://localhost:8080";
 const docsUrl = process.env.DOCS_URL || "http://localhost:4000";
 
-// Parse hostnames from CORS_ALLOWED_ORIGINS so that Next.js dev server
-// allows cross-origin HMR / webpack requests (e.g. from Tailscale IPs).
-const allowedDevOrigins = process.env.CORS_ALLOWED_ORIGINS
-  ? process.env.CORS_ALLOWED_ORIGINS.split(",")
+// Parse hostnames from the shared origin allowlist so that Next.js dev server
+// allows cross-origin HMR / webpack requests (e.g. from LAN / Tailscale IPs).
+const devOriginSource =
+  process.env.ALLOWED_ORIGINS || process.env.CORS_ALLOWED_ORIGINS;
+
+const allowedDevOrigins = devOriginSource
+  ? devOriginSource.split(",")
       .map((origin) => {
         try {
-          return new URL(origin.trim()).host;
+          return new URL(origin.trim()).hostname;
         } catch {
           return origin.trim();
         }
