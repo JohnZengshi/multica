@@ -1,4 +1,4 @@
-.PHONY: help makehelp dev server daemon cli multica build test migrate-up migrate-down sqlc seed clean setup start stop check worktree-env setup-main start-main stop-main check-main setup-worktree start-worktree stop-worktree check-worktree db-up db-down db-reset selfhost selfhost-build selfhost-stop
+.PHONY: help makehelp dev dev-lan start-lan stop-lan server daemon cli multica build test migrate-up migrate-down sqlc seed clean setup start stop check worktree-env setup-main start-main stop-main check-main setup-worktree start-worktree stop-worktree check-worktree db-up db-down db-reset selfhost selfhost-build selfhost-stop
 
 MAIN_ENV_FILE ?= .env
 WORKTREE_ENV_FILE ?= .env.worktree
@@ -257,6 +257,15 @@ check-worktree: ## Run the full verification pipeline for this worktree
 
 dev: ## Bootstrap this checkout end-to-end: create env if needed, ensure DB, migrate, start services
 	@bash scripts/dev.sh
+
+dev-lan: ## Bootstrap this checkout for LAN access, auto-point CLI auth at the local app, and start backend/frontend/daemon with Hermes
+	@bash scripts/dev-lan.sh
+
+start-lan: ## Alias for LAN start with automatic local CLI auth configuration
+	@bash scripts/dev-lan.sh
+
+stop-lan: ## Stop LAN-accessible local development processes and daemon (keeps local CLI auth config intact)
+	@bash scripts/dev-lan-stop.sh
 
 server: ## Run only the Go server for the current checkout
 	$(REQUIRE_ENV)
