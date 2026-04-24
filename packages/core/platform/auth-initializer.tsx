@@ -18,8 +18,13 @@ import { setCurrentWorkspace } from "./workspace-storage";
 import type { ClientIdentity } from "./types";
 import type { StorageAdapter } from "../types/storage";
 import type { User } from "../types";
+import { ApiError } from "../api/client";
 
 const logger = createLogger("auth");
+
+export function isExpectedCookieAuthInitFailure(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401;
+}
 
 export function AuthInitializer({
   children,
@@ -92,7 +97,11 @@ export function AuthInitializer({
           qc.setQueryData(workspaceKeys.list(), wsList);
         })
         .catch((err) => {
-          logger.error("cookie auth init failed", err);
+          if (isExpectedCookieAuthInitFailure(err)) {
+            logger.info("cookie auth init skipped: anonymous session");
+          } else {
+            logger.error("cookie auth init failed", err);
+          }
           onAuthFailure();
         });
       return;

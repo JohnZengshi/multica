@@ -144,4 +144,102 @@ describe("ApiClient", () => {
     expect(headers["X-Client-Version"]).toBeUndefined();
     expect(headers["X-Client-OS"]).toBeUndefined();
   });
+
+  it("logs 401 /api/me as info for expected auth probes", async () => {
+    const logger = {
+      debug: vi.fn(),
+      info: vi.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: "unauthorized" }), {
+          status: 401,
+          statusText: "Unauthorized",
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+
+    const client = new ApiClient("https://api.example.test", { logger });
+
+    await expect(client.getMe()).rejects.toMatchObject({
+      message: "unauthorized",
+      status: 401,
+    });
+    expect(logger.info).toHaveBeenCalledWith(
+      expect.stringContaining("← 401 /api/me"),
+      expect.objectContaining({ error: "unauthorized" }),
+    );
+    expect(logger.error).not.toHaveBeenCalledWith(
+      expect.stringContaining("← 401 /api/me"),
+      expect.anything(),
+    );
+  });
+
+  it("logs 401 /api/workspaces as info for expected cookie-auth probes", async () => {
+    const logger = {
+      debug: vi.fn(),
+      info: vi.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: "missing authorization" }), {
+          status: 401,
+          statusText: "Unauthorized",
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+
+    const client = new ApiClient("https://api.example.test", { logger });
+
+    await expect(client.listWorkspaces()).rejects.toMatchObject({
+      message: "missing authorization",
+      status: 401,
+    });
+    expect(logger.info).toHaveBeenCalledWith(
+      expect.stringContaining("← 401 /api/workspaces"),
+      expect.objectContaining({ error: "missing authorization" }),
+    );
+    expect(logger.error).not.toHaveBeenCalledWith(
+      expect.stringContaining("← 401 /api/workspaces"),
+      expect.anything(),
+    );
+  });
+
+  it("keeps non-probe 401s at error level", async () => {
+    const logger = {
+      debug: vi.fn(),
+      info: vi.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: "unauthorized" }), {
+          status: 401,
+          statusText: "Unauthorized",
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+
+    const client = new ApiClient("https://api.example.test", { logger });
+
+    await expect(client.issueCliToken()).rejects.toMatchObject({
+      message: "unauthorized",
+      status: 401,
+    });
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.stringContaining("← 401 /api/cli-token"),
+      expect.objectContaining({ error: "unauthorized" }),
+    );
+  });
 });

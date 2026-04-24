@@ -217,6 +217,10 @@ export class ApiClient {
     return fallback;
   }
 
+  private isExpectedUnauthorizedProbe(path: string, res: Response): boolean {
+    return res.status === 401 && ["/api/me", "/api/workspaces"].includes(path);
+  }
+
   private async fetch<T>(path: string, init?: RequestInit): Promise<T> {
     const rid = createRequestId();
     const start = Date.now();
@@ -240,7 +244,11 @@ export class ApiClient {
     if (!res.ok) {
       if (res.status === 401) this.handleUnauthorized();
       const message = await this.parseErrorMessage(res, `API error: ${res.status} ${res.statusText}`);
-      const logLevel = res.status === 404 ? "warn" : "error";
+      const logLevel = this.isExpectedUnauthorizedProbe(path, res)
+        ? "info"
+        : res.status === 404
+          ? "warn"
+          : "error";
       this.logger[logLevel](`← ${res.status} ${path}`, { rid, duration: `${Date.now() - start}ms`, error: message });
       throw new ApiError(message, res.status, res.statusText);
     }
